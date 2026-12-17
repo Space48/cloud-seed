@@ -25,6 +25,8 @@ import {
 import { provider as archiveProvider, dataArchiveFile } from "../../providers/archive";
 import { StackOptions, GcpFunction } from "./types";
 
+const hasPathWildcard = (path: string): boolean => /[{*]/.test(path);
+
 export default class GcpStack extends TerraformStack {
   private options: StackOptions;
   private existingTopics: string[] = [];
@@ -402,6 +404,9 @@ export default class GcpStack extends TerraformStack {
               {
                 attribute: "document",
                 value: config.document,
+                // Eventarc treats the value as an exact path unless told otherwise,
+                // so paths with wildcards such as "collection/{doc}" never match.
+                ...(hasPathWildcard(config.document) ? { operator: "match-path-pattern" } : {}),
               },
               {
                 attribute: "database",
